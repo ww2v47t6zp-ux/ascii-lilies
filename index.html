@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ASCII Lilies</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background: #14171f;
+      color: #e6edf3;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    .page {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 32px 16px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .preview-box {
+      background: #000;
+      border: 2px solid #f3f4f6;
+      border-radius: 6px;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      overflow-x: auto;
+    }
+
+    pre#ascii {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.05;
+      color: #4ade80;
+      letter-spacing: 0.5px;
+    }
+
+    .code-window {
+      background: #1e1b2e;
+      border: 2px solid #f3f4f6;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .window-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      background: #28243d;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .dot.red { background: #ff5f56; }
+    .dot.yellow { background: #ffbd2e; }
+    .dot.green { background: #27c93f; }
+
+    .window-body {
+      margin: 0;
+      padding: 18px 20px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #e2e8f0;
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="preview-box" title="Нажмите, чтобы обновить узор">
+      <pre id="ascii"></pre>
+    </div>
+
+    <div class="code-window">
+      <div class="window-bar">
+        <span class="dot red"></span>
+        <span class="dot yellow"></span>
+        <span class="dot green"></span>
+      </div>
+      <pre class="window-body"><code>&lt;head&gt;
+  &lt;meta charset="utf-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+  &lt;title&gt;ASCII Lilies&lt;/title&gt;
+  &lt;style&gt;
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #000;
+      overflow: hidden;
+    }
+  &lt;/style&gt;
+&lt;/head&gt;</code></pre>
+    </div>
+  </main>
+
+  <script>
+    const chars = " .:-=+*#%@";
+    const rows = 36;
+    const cols = 76;
+    const asciiEl = document.getElementById("ascii");
+    const previewBox = document.querySelector(".preview-box");
+
+    function renderPlant(seedShift = 0) {
+      let output = "";
+      for (let y = 0; y < rows; y++) {
+        let line = "";
+        const ny = y / rows;
+        const halfWidth = Math.max(
+          1,
+          Math.sin((1 - ny) * Math.PI * 0.85) * (cols * 0.36)
+        );
+        const center = cols / 2 + Math.sin(ny * 6 + seedShift) * 2.5;
+
+        for (let x = 0; x < cols; x++) {
+          const dist = Math.abs(x - center);
+          if (dist <= halfWidth) {
+            const wave = Math.sin(x * 0.35 + y * 0.25 + seedShift) + 1;
+            const idx = Math.min(
+              chars.length - 1,
+              Math.floor((wave / 2) * (chars.length - 1))
+            );
+            line += chars[idx];
+          } else {
+            line += " ";
+          }
+        }
+        output += line + "\n";
+      }
+      asciiEl.textContent = output;
+    }
+
+    let shift = 0;
+    renderPlant(shift);
+
+    previewBox.addEventListener("click", () => {
+      shift += 1.1;
+      renderPlant(shift);
+    });
+  </script>
+</body>
+</html>
