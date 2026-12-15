@@ -5,9 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Animated Lilies</title>
   <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
     html,
     body {
-      margin: 0;
       width: 100%;
       height: 100%;
       background: #050507;
@@ -29,22 +34,26 @@
     const canvas = document.getElementById("canvas");
     const ctx = canvas.getContext("2d");
 
-    let width, height, dpr;
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
     let timeOffset = 0;
 
+    // Лилии как на видео: три яркие малиновые и один поникший жёлто-кремовый цветок
     const lilies = [
-      { xFactor: 0.34, yFactor: 0.43, scale: 1.08, rot: -0.32, phase: 0.0,  pale: false },
-      { xFactor: 0.63, yFactor: 0.35, scale: 1.18, rot: 0.28,  phase: 1.3,  pale: false },
-      { xFactor: 0.55, yFactor: 0.65, scale: 1.10, rot: 0.14,  phase: 2.5,  pale: false },
-      { xFactor: 0.72, yFactor: 0.74, scale: 0.76, rot: 2.38,  phase: 3.7,  pale: true  }
+      { xFactor: 0.35, yFactor: 0.42, scale: 1.12, rot: -0.34, phase: 0.0,  pale: false },
+      { xFactor: 0.62, yFactor: 0.34, scale: 1.22, rot: 0.26,  phase: 1.2,  pale: false },
+      { xFactor: 0.54, yFactor: 0.65, scale: 1.14, rot: 0.14,  phase: 2.4,  pale: false },
+      { xFactor: 0.71, yFactor: 0.75, scale: 0.78, rot: 2.35,  phase: 3.6,  pale: true  }
     ];
 
     const codeLines = [
-      "const bloom = Math.sin(t * 1.6);",
-      "ctx.bezierCurveTo(px, py, cx, cy);",
-      "lily.sway += Math.cos(t + phase);",
-      "petal.glow = 0.85; // lilies.html",
-      "requestAnimationFrame(render);"
+      "const lily = createPetal(angle, r);",
+      "ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x, y);",
+      "sway = Math.sin(t * 1.5 + phase) * 0.08;",
+      "glowColor = 'rgba(255, 70, 145, 0.85)';",
+      "stamen.anther.draw(yellow, orange);",
+      "requestAnimationFrame(drawLilies);"
     ];
 
     function resize() {
@@ -56,46 +65,64 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    function drawStems(t) {
+    function drawStemsAndLeaves(t) {
       const baseX = width * 0.58;
-      const baseY = height * 1.02;
+      const baseY = height * 1.03;
 
       const targets = [
-        { x: width * 0.34, y: height * 0.45 },
-        { x: width * 0.63, y: height * 0.37 },
-        { x: width * 0.55, y: height * 0.66 },
-        { x: width * 0.72, y: height * 0.74 }
+        { x: width * 0.35, y: height * 0.44 },
+        { x: width * 0.62, y: height * 0.36 },
+        { x: width * 0.54, y: height * 0.66 },
+        { x: width * 0.71, y: height * 0.75 }
       ];
 
       ctx.save();
       ctx.lineCap = "round";
 
       targets.forEach((pt, idx) => {
-        const swayX = Math.sin(t * 1.5 + idx * 1.1) * 16;
-        const swayY = Math.cos(t * 1.2 + idx * 0.8) * 7;
+        const swayX = Math.sin(t * 1.45 + idx * 1.1) * 15;
+        const swayY = Math.cos(t * 1.15 + idx * 0.8) * 6;
 
         const endX = pt.x + swayX;
         const endY = pt.y + swayY;
-        const ctrlX = (baseX + endX) * 0.5 - 24 + Math.sin(t * 1.3 + idx) * 12;
+        const ctrlX = (baseX + endX) * 0.5 - 26 + Math.sin(t * 1.2 + idx) * 10;
         const ctrlY = (baseY + endY) * 0.5;
 
         ctx.beginPath();
         ctx.moveTo(baseX, baseY);
         ctx.quadraticCurveTo(ctrlX, ctrlY, endX, endY);
-        ctx.strokeStyle = idx === 3 ? "#7a8532" : "#2f7d38";
-        ctx.lineWidth = idx === 3 ? 3 : 4.5;
+        ctx.strokeStyle = idx === 3 ? "#7b8834" : "#2f7d38";
+        ctx.lineWidth = idx === 3 ? 3.2 : 4.6;
         ctx.stroke();
+
+        // Узкие листья вдоль стебля
+        for (const frac of [0.35, 0.62]) {
+          const lx = (1 - frac) * (1 - frac) * baseX + 2 * (1 - frac) * frac * ctrlX + frac * frac * endX;
+          const ly = (1 - frac) * (1 - frac) * baseY + 2 * (1 - frac) * frac * ctrlY + frac * frac * endY;
+          const side = frac === 0.35 ? -0.65 : 0.65;
+
+          ctx.save();
+          ctx.translate(lx, ly);
+          ctx.rotate(side + Math.sin(t * 1.6 + idx) * 0.08);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(22, -8, 44, 0);
+          ctx.quadraticCurveTo(22, 8, 0, 0);
+          ctx.fillStyle = idx === 3 ? "#6c792e" : "#286e31";
+          ctx.fill();
+          ctx.restore();
+        }
       });
 
       ctx.restore();
     }
 
     function drawLily(lily, t) {
-      const cx = width * lily.xFactor + Math.sin(t * 1.5 + lily.phase) * 16;
-      const cy = height * lily.yFactor + Math.cos(t * 1.2 + lily.phase) * 7;
-      const breath = 1 + Math.sin(t * 2.1 + lily.phase) * 0.05;
-      const swayAngle = lily.rot + Math.sin(t * 1.6 + lily.phase) * 0.09;
-      const size = Math.min(width, height) * 0.165 * lily.scale * breath;
+      const cx = width * lily.xFactor + Math.sin(t * 1.45 + lily.phase) * 15;
+      const cy = height * lily.yFactor + Math.cos(t * 1.15 + lily.phase) * 6;
+      const breath = 1 + Math.sin(t * 2.0 + lily.phase) * 0.045;
+      const swayAngle = lily.rot + Math.sin(t * 1.55 + lily.phase) * 0.085;
+      const size = Math.min(width, height) * 0.17 * lily.scale * breath;
 
       ctx.save();
       ctx.translate(cx, cy);
@@ -103,49 +130,49 @@
 
       const petals = 6;
       for (let i = 0; i < petals; i++) {
-        const angle = (Math.PI * 2 * i) / petals + Math.sin(t * 1.9 + i + lily.phase) * 0.035;
+        const angle = (Math.PI * 2 * i) / petals + Math.sin(t * 1.8 + i + lily.phase) * 0.03;
         ctx.save();
         ctx.rotate(angle);
 
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.bezierCurveTo(size * 0.35, -size * 0.36, size * 0.86, -size * 0.25, size * 1.25, 0);
-        ctx.bezierCurveTo(size * 0.86, size * 0.25, size * 0.35, size * 0.36, 0, 0);
+        ctx.bezierCurveTo(size * 0.36, -size * 0.36, size * 0.88, -size * 0.25, size * 1.26, 0);
+        ctx.bezierCurveTo(size * 0.88, size * 0.25, size * 0.36, size * 0.36, 0, 0);
 
-        const grad = ctx.createLinearGradient(0, 0, size * 1.25, 0);
+        const grad = ctx.createLinearGradient(0, 0, size * 1.26, 0);
         if (lily.pale) {
-          grad.addColorStop(0, "hsla(52, 72%, 55%, 0.92)");
-          grad.addColorStop(0.65, "hsla(48, 86%, 74%, 0.92)");
-          grad.addColorStop(1, "hsla(45, 95%, 90%, 0.96)");
+          grad.addColorStop(0, "hsla(52, 74%, 56%, 0.94)");
+          grad.addColorStop(0.65, "hsla(48, 88%, 74%, 0.94)");
+          grad.addColorStop(1, "hsla(45, 96%, 90%, 0.97)");
         } else {
-          grad.addColorStop(0, "hsla(330, 92%, 34%, 0.95)");
-          grad.addColorStop(0.45, "hsla(336, 96%, 52%, 0.95)");
-          grad.addColorStop(0.85, "hsla(342, 92%, 68%, 0.92)");
-          grad.addColorStop(1, "hsla(345, 100%, 93%, 0.96)");
+          grad.addColorStop(0, "hsla(330, 94%, 34%, 0.96)");
+          grad.addColorStop(0.45, "hsla(336, 98%, 52%, 0.96)");
+          grad.addColorStop(0.85, "hsla(342, 92%, 68%, 0.94)");
+          grad.addColorStop(1, "hsla(346, 100%, 94%, 0.97)");
         }
 
         ctx.fillStyle = grad;
         ctx.fill();
 
-        // Тонкие волокнистые штрихи по краям лепестков
-        ctx.strokeStyle = lily.pale ? "rgba(255, 252, 225, 0.75)" : "rgba(255, 228, 240, 0.8)";
+        // Светлая волокнистая окантовка и тонкие лучи по краю
+        ctx.strokeStyle = lily.pale ? "rgba(255, 252, 225, 0.8)" : "rgba(255, 228, 240, 0.85)";
         ctx.lineWidth = 1.4;
         ctx.stroke();
 
-        for (let f = -2; f <= 2; f++) {
+        for (let f = -3; f <= 3; f++) {
           ctx.beginPath();
-          ctx.moveTo(size * 0.65, f * size * 0.04);
-          ctx.lineTo(size * 1.18 + Math.sin(t * 3 + f) * 4, f * size * 0.07);
-          ctx.strokeStyle = lily.pale ? "rgba(255, 255, 240, 0.45)" : "rgba(255, 235, 244, 0.45)";
+          ctx.moveTo(size * 0.62, f * size * 0.032);
+          ctx.lineTo(size * 1.2 + Math.sin(t * 2.8 + f + i) * 4, f * size * 0.065);
+          ctx.strokeStyle = lily.pale ? "rgba(255, 255, 240, 0.5)" : "rgba(255, 235, 244, 0.5)";
           ctx.lineWidth = 1;
           ctx.stroke();
         }
 
-        // Крап у основания
+        // Тёмный крап у основания лепестка
         for (let d = 1; d <= 5; d++) {
           ctx.beginPath();
           ctx.arc(size * (0.14 * d), Math.sin(d * 1.7) * 4, 1.5, 0, Math.PI * 2);
-          ctx.fillStyle = lily.pale ? "rgba(130, 65, 25, 0.6)" : "rgba(90, 8, 32, 0.7)";
+          ctx.fillStyle = lily.pale ? "rgba(130, 65, 25, 0.65)" : "rgba(90, 8, 32, 0.72)";
           ctx.fill();
         }
 
@@ -153,18 +180,19 @@
         ctx.beginPath();
         ctx.moveTo(0, 0);
         ctx.quadraticCurveTo(size * 0.45, -size * 0.15, size * 0.8, -size * 0.05);
-        ctx.strokeStyle = lily.pale ? "#c7a938" : "#f0de70";
+        ctx.strokeStyle = lily.pale ? "#c7a938" : "#f2e072";
         ctx.lineWidth = 1.5;
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.ellipse(size * 0.82, -size * 0.05, 4.8, 2.4, -0.2, 0, Math.PI * 2);
+        ctx.ellipse(size * 0.82, -size * 0.05, 5, 2.5, -0.2, 0, Math.PI * 2);
         ctx.fillStyle = lily.pale ? "#945624" : "#e07b08";
         ctx.fill();
 
         ctx.restore();
       }
 
+      // Жёлтая сердцевина
       ctx.beginPath();
       ctx.arc(0, 0, size * 0.1, 0, Math.PI * 2);
       ctx.fillStyle = "#fde047";
@@ -176,12 +204,12 @@
     function drawCodeOverlay(t) {
       ctx.save();
       ctx.font = "12px monospace";
-      ctx.fillStyle = "rgba(220, 230, 245, 0.16)";
+      ctx.fillStyle = "rgba(225, 232, 248, 0.18)";
 
-      for (let i = 0; i < 18; i++) {
+      for (let i = 0; i < 20; i++) {
         const line = codeLines[i % codeLines.length];
-        const y = ((i * 38 + t * 24) % (height + 40)) - 20;
-        const x = width * 0.22 + (i % 3) * (width * 0.2);
+        const y = ((i * 36 + t * 22) % (height + 40)) - 20;
+        const x = width * 0.24 + (i % 3) * (width * 0.19);
         ctx.fillText(line, x, y);
       }
 
@@ -191,10 +219,10 @@
     function render(now) {
       const t = now / 1000 + timeOffset;
 
-      ctx.fillStyle = "rgba(5, 5, 7, 0.34)";
+      ctx.fillStyle = "rgba(5, 5, 7, 0.36)";
       ctx.fillRect(0, 0, width, height);
 
-      drawStems(t);
+      drawStemsAndLeaves(t);
       for (const lily of lilies) {
         drawLily(lily, t);
       }
